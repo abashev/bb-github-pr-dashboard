@@ -18,6 +18,7 @@ import {
   jiraPrefixes,
   jiraSite,
   linkJira,
+  detailBlockersOf,
   prPrompts,
   fullPatch,
   parsePatch,
@@ -2178,7 +2179,7 @@ export function PrDetailView({
 
   const state = prState(detail ?? summary ?? { isDraft: false });
   // The stack line below the title already says "Stacked on #N", with a link.
-  const blockers = (summary?.blockers ?? []).filter((b) => !b.startsWith("Stacked on"));
+  const blockers = (detail ? detailBlockersOf(detail) : (summary?.blockers ?? [])).filter((b) => !b.startsWith("Stacked on"));
   const activeTab = tab ?? (detail ? firstTab(detail) : "checks");
   const { files, error: filesError } = usePrFiles(repo, number, activeTab === "files");
   const failing = detail?.checks.filter((c) => c.status === "failing").length ?? 0;
@@ -2195,7 +2196,7 @@ export function PrDetailView({
       ? "warn"
       : state.label === "Merged"
         ? "merged"
-        : state.label === "Open" && summary
+        : state.label === "Open" && (detail || summary)
           ? "good"
           : "neutral";
 

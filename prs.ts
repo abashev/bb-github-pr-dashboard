@@ -193,7 +193,9 @@ export function toPr(raw: RawPr): Pr {
   return pr;
 }
 
-export function blockersOf(pr: Pr): string[] {
+export function blockersOf(
+  pr: Pick<Pr, "mergedAt" | "closedAt" | "isDraft" | "stackedOn" | "conflicts" | "ci" | "failingChecks" | "reviewDecision" | "unresolvedThreads">,
+): string[] {
   if (pr.mergedAt !== null || pr.closedAt !== null) return [];
   const out: string[] = [];
   if (pr.isDraft) out.push("Draft");
@@ -211,6 +213,23 @@ export function blockersOf(pr: Pr): string[] {
   }
   if (pr.reviewDecision === "REVIEW_REQUIRED") out.push("Awaiting review");
   return out;
+}
+
+/** The same blockers, from a loaded PR page, so its own Refresh updates them. */
+export function detailBlockersOf(d: PrDetail): string[] {
+  const failingChecks = d.checks.filter((c) => c.status === "failing");
+  return blockersOf({
+    // shortcut: no rollup here, so a commit with no check runs yet (rollup EXPECTED) shows no "CI running".
+    ci: failingChecks.length ? "failing" : d.checks.some((c) => c.status === "pending") ? "pending" : "none",
+    failingChecks,
+    mergedAt: d.state === "MERGED" ? "" : null,
+    closedAt: d.state === "CLOSED" ? "" : null,
+    isDraft: d.isDraft,
+    stackedOn: d.stackedOn,
+    conflicts: d.conflicts,
+    reviewDecision: d.reviewDecision,
+    unresolvedThreads: d.threads.filter((t) => !t.isResolved && !t.isPending).length,
+  });
 }
 
 /** Whether a row matches every word of a search, in its title, #number, repo, author, base branch or blockers. */
