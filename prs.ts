@@ -240,6 +240,21 @@ export function matchesSearch(pr: Pr, query: string): boolean {
   return words.every((w) => text.includes(w));
 }
 
+/** The four totals beside the Open list; each one also filters it, by the same test. */
+export type StatFilter = "ci-failing" | "unresolved" | "changes-requested" | "ready";
+
+export const STAT_FILTERS: Record<StatFilter, (pr: Pr) => boolean> = {
+  "ci-failing": (pr) => pr.ci === "failing",
+  unresolved: (pr) => pr.unresolvedThreads > 0,
+  "changes-requested": (pr) => pr.reviewDecision === "CHANGES_REQUESTED",
+  ready: (pr) => pr.blockers.length === 0,
+};
+
+export function statCounts(prs: Pr[]): Record<StatFilter, number> {
+  const count = (filter: StatFilter) => prs.filter(STAT_FILTERS[filter]).length;
+  return { "ci-failing": count("ci-failing"), unresolved: count("unresolved"), "changes-requested": count("changes-requested"), ready: count("ready") };
+}
+
 export function toList(search: RawSearch): PrList {
   return {
     total: search.issueCount,

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { UrlLink, definePluginApp, experimental_usePluginId, useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract } from "./server";
-import { matchesSearch, prFromUrl, type Pr, type PrList } from "./prs";
+import { STAT_FILTERS, matchesSearch, prFromUrl, statCounts, type Pr, type PrList, type StatFilter } from "./prs";
 import "./tokens.css";
 import { PrDetailView, openedFromLink, type ListPosition } from "./detail";
 import { AlertListener, AlertsStrip, NotificationSettings, useAlertBadge } from "./alerts";
@@ -47,6 +47,10 @@ let cachedCounts: Record<Tab, number> | null = null;
 let cachedAt: string | null = null;
 let lastTab: Tab = "open";
 let lastQuery = "";
+// The Open total pressed as a filter; one at a time.
+let lastStat: StatFilter | null = null;
+// Repo groups folded while a total is pressed, apart from the saved folds; each press starts with every group open.
+let lastStatFolds: string[] = [];
 // The list as last shown (filters and folds applied), for Previous and Next on a PR.
 let listOrder: { repo: string; number: number }[] = [];
 // Where you were in the list, and the row you opened, so coming back lands there.
@@ -289,34 +293,77 @@ function PrRow({ pr, onOpen, showAuthor }: { pr: Pr; onOpen: () => void; showAut
   );
 }
 
-function Stat({ label, value, tone, icon }: { label: string; value: number; tone: Tone; icon: string }) {
+const STATS: { id: StatFilter; label: string; icon: string; tone: Tone; hint: string }[] = [
+  { id: "ci-failing", label: "CI failing", icon: "CircleX", tone: "bad", hint: "Show only PRs with failing CI" },
+  { id: "unresolved", label: "Unresolved comments", icon: "MessageSquare", tone: "bad", hint: "Show only PRs with unresolved comments" },
+  { id: "changes-requested", label: "Changes requested", icon: "FileDiff", tone: "warn", hint: "Show only PRs with changes requested" },
+  { id: "ready", label: "Ready to merge", icon: "GitMerge", tone: "good", hint: "Show only PRs ready to merge" },
+];
+
+/** A pressed total takes its own tone: border and soft fill. */
+const TONE_PRESSED: Partial<Record<Tone, string>> = {
+  bad: "border-destructive bg-destructive/10",
+  warn: "border-warning bg-warning/15",
+  good: "border-success bg-success/10",
+};
+
+function Stat({
+  label,
+  value,
+  tone,
+  icon,
+  hint,
+  pressed,
+  onToggle,
+}: {
+  label: string;
+  value: number;
+  tone: Tone;
+  icon: string;
+  hint: string;
+  pressed: boolean;
+  onToggle: () => void;
+}) {
   const active = value > 0;
   return (
-    <div className="rounded-[var(--prd-radius-panel)] border border-border px-4 py-3">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+    <button
+      type="button"
+      aria-pressed={pressed}
+      disabled={!active}
+      onClick={onToggle}
+      title={active ? (pressed ? "Show all open PRs" : hint) : undefined}
+      className={cn(
+        "rounded-[var(--prd-radius-panel)] border px-4 py-3 text-left outline-none transition-colors duration-[var(--prd-hover)] ease-[var(--prd-ease-out)] focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
+        pressed ? TONE_PRESSED[tone] : "border-border",
+        active && !pressed && "hover:bg-muted/40",
+      )}
+    >
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Icon name={icon} className={cn("size-3.5", active && TONE_TEXT[tone])} aria-hidden />
         {label}
-      </div>
-      <div className={cn("mt-1 text-[length:var(--prd-text-title)] font-semibold tabular-nums", active ? TONE_TEXT[tone] : "text-muted-foreground")}>
+      </span>
+      <span className={cn("mt-1 block text-[length:var(--prd-text-title)] font-semibold tabular-nums", active ? TONE_TEXT[tone] : "text-muted-foreground")}>
         {value}
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
 
-function OpenStats({ items }: { items: Pr[] }) {
-  const count = (test: (pr: Pr) => boolean) => items.filter(test).length;
+/** The Open totals; each is a filter button, one pressed at a time, a total of 0 never. */
+function OpenStats({
+  totals,
+  pressed,
+  onToggle,
+}: {
+  totals: Record<StatFilter, number>;
+  pressed: StatFilter | null;
+  onToggle: (filter: StatFilter) => void;
+}) {
   return (
-    <div className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @6xl:grid-cols-2">
-      <Stat label="CI failing" icon="CircleX" tone="bad" value={count((p) => p.ci === "failing")} />
-      <Stat label="Unresolved comments" icon="MessageSquare" tone="bad" value={count((p) => p.unresolvedThreads > 0)} />
-      <Stat
-        label="Changes requested"
-        icon="FileDiff"
-        tone="warn"
-        value={count((p) => p.reviewDecision === "CHANGES_REQUESTED")}
-      />
-      <Stat label="Ready to merge" icon="GitMerge" tone="good" value={count((p) => p.blockers.length === 0)} />
+    <div role="group" aria-label="Filter open pull requests" className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @6xl:grid-cols-2">
+      {STATS.map((s) => (
+        <Stat key={s.id} {...s} value={totals[s.id]} pressed={pressed === s.id} onToggle={() => onToggle(s.id)} />
+      ))}
     </div>
   );
 }
@@ -400,6 +447,17 @@ function ListView({
     lastQuery = q;
     setQueryState(q);
   };
+  const [stat, setStatState] = useState(lastStat);
+  const [statFolds, setStatFoldsState] = useState(lastStatFolds);
+  const setStatFolds = (repos: string[]) => {
+    lastStatFolds = repos;
+    setStatFoldsState(repos);
+  };
+  const setStat = (next: StatFilter | null) => {
+    lastStat = next;
+    setStatState(next);
+    setStatFolds([]);
+  };
   const [hidden, setHiddenState] = useState<string[]>(() => loadList(HIDDEN_KEY));
   const setHidden = (repos: string[]) => {
     saveList(HIDDEN_KEY, repos);
@@ -408,6 +466,7 @@ function ListView({
   const toggleRepo = (repo: string) => setHidden(hidden.includes(repo) ? hidden.filter((r) => r !== repo) : [...hidden, repo]);
   const [collapsed, setCollapsedState] = useState<string[]>(() => loadList(COLLAPSED_KEY));
   const toggleCollapsed = (repo: string) => {
+    if (filter) return setStatFolds(statFolds.includes(repo) ? statFolds.filter((r) => r !== repo) : [...statFolds, repo]);
     const key = `${tab}:${repo}`;
     const next = collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key];
     saveList(COLLAPSED_KEY, next);
@@ -425,20 +484,32 @@ function ListView({
   const hiddenCount = repos.filter((r) => hidden.includes(r)).length;
   const showAll = () => setHidden(hidden.filter((r) => !repos.includes(r)));
   const hideAll = () => setHidden([...new Set([...hidden, ...repos])]);
-  const filtering = query.trim() !== "" || hiddenCount > 0;
   const matches = source?.items.filter((p) => !hidden.includes(p.repo) && matchesSearch(p, query));
+  // The Open totals count what search and Repos leave; a pressed one narrows the list to the PRs it counts.
+  const totals = statCounts(matches ?? []);
+  const filter = tab === "open" && stat && totals[stat] > 0 ? stat : null;
+  const shown = filter ? matches?.filter(STAT_FILTERS[filter]) : matches;
+  const filtering = query.trim() !== "" || hiddenCount > 0 || filter !== null;
   // Unfiltered, a tab shows the page prs_list loaded; filtered, up to MATCHES_SHOWN matches from everything.
-  const items = matches?.slice(0, filtering ? MATCHES_SHOWN : (list?.items.length ?? 0));
+  const items = shown?.slice(0, filtering ? MATCHES_SHOWN : (list?.items.length ?? 0));
   const inHidden = source?.items.filter((p) => hidden.includes(p.repo)).length ?? 0;
   const groups = items ? groupByRepo(items) : [];
-  const isFolded = (repo: string) => collapsed.includes(`${tab}:${repo}`);
+  const isFolded = (repo: string) => (filter ? statFolds.includes(repo) : collapsed.includes(`${tab}:${repo}`));
   const allFolded = groups.length > 0 && groups.every(([repo]) => isFolded(repo));
   const foldAll = (fold: boolean) => {
+    if (filter) {
+      const repos = groups.map(([repo]) => repo);
+      return setStatFolds(fold ? [...new Set([...statFolds, ...repos])] : statFolds.filter((r) => !repos.includes(r)));
+    }
     const keys = groups.map(([repo]) => `${tab}:${repo}`);
     const next = fold ? [...new Set([...collapsed, ...keys])] : collapsed.filter((k) => !keys.includes(k));
     saveList(COLLAPSED_KEY, next);
     setCollapsedState(next);
   };
+  // A pressed total that drops to 0 (Refresh, a search, a hidden repo) lets go, since a 0 cannot be pressed.
+  useEffect(() => {
+    if (tab === "open" && stat && matches && totals[stat] === 0) setStat(null);
+  });
   useEffect(() => {
     listOrder = groups.filter(([repo]) => !isFolded(repo)).flatMap(([, prs]) => prs.map((p) => ({ repo: p.repo, number: p.number })));
   });
@@ -471,7 +542,8 @@ function ListView({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   // Wide tabs, Open tab: alerts and totals move to a right column beside the PRs.
-  const side = tab === "open" && !!items && items.length > 0;
+  // Decided before the pressed total narrows the list, so the totals stay beside it.
+  const side = tab === "open" && !!matches && matches.length > 0;
   return (
     <div ref={root} className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
@@ -615,10 +687,10 @@ function ListView({
       <div className={cn("grid gap-6", side && "@6xl:grid-cols-[minmax(0,1fr)_22rem] @6xl:items-start @6xl:gap-8")}>
         <aside className={cn("min-w-0 space-y-6 empty:hidden", side && "@6xl:sticky @6xl:top-3 @6xl:col-start-2 @6xl:row-start-1")}>
           <AlertsStrip />
-          {side ? <OpenStats items={items} /> : null}
+          {side ? <OpenStats totals={totals} pressed={filter} onToggle={(id) => setStat(filter === id ? null : id)} /> : null}
         </aside>
         <div className={cn("min-w-0 space-y-6", side && "@6xl:col-start-1 @6xl:row-start-1")}>
-      {source === undefined || matches === undefined || items === undefined ? (
+      {source === undefined || shown === undefined || items === undefined ? (
         error ? null : <Skeleton rows={4} />
       ) : (
         <>
@@ -681,10 +753,10 @@ function ListView({
               <span>searches</span>
             </p>
           ) : null}
-          {items.length < (filtering ? matches.length : source.total) ? (
+          {items.length < (filtering ? shown.length : source.total) ? (
             <p className="text-center text-xs text-muted-foreground">
               {filtering
-                ? `Showing the ${items.length} most recently updated of ${matches.length} matches.`
+                ? `Showing the ${items.length} most recently updated of ${shown.length} matches.`
                 : `Showing the ${items.length} most recently updated of ${source.total}.${history ? " Search or pick repos to reach the older ones." : ""}`}
               {history && history.total > history.items.length ? ` GitHub search goes back ${history.items.length} PRs.` : ""}
             </p>
@@ -713,6 +785,8 @@ function forgetLoaded() {
   cachedLists = {};
   cachedCounts = null;
   cachedAt = null;
+  lastStat = null;
+  lastStatFolds = [];
   for (const k of Object.keys(cachedHistory) as HistoryTab[]) delete cachedHistory[k];
   listOrder = [];
   listScroll = 0;

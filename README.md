@@ -57,7 +57,9 @@ login (`gh auth login`) or a token; see [Requirements](#requirements).
 - On **Merged** and **Closed**, search and Repos cover your whole history (up to the
   1,000 results GitHub search returns), not only the latest 30.
 - The Open tab adds totals (CI failing, unresolved comments, changes requested,
-  ready to merge) and a "New since you last looked" list of alerts.
+  ready to merge) and a "New since you last looked" list of alerts. Click a total to
+  show only its pull requests, with every repository unfolded; click it again to see
+  them all. One at a time; a total of 0 cannot be clicked.
 - Coming back from a pull request returns you to where you were in the list.
 
 <img width="3200" height="2000" alt="02-reviewed" src="https://github.com/user-attachments/assets/d5df8139-4a4f-464d-833c-487274b13271" />

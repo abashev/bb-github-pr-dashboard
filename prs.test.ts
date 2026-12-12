@@ -1,7 +1,7 @@
 // Run: node --test prs.test.ts   (Node 22.18+ strips the types itself)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canMerge, detailBlockersOf, jiraHref, jiraPrefixes, jiraSite, linkJira, findingsPrompt, fixSubjects, subjectKey, projectFor, linkCandidates, agentTarget, canSubmitReview, checkOf, fixPrompt, repoOfRemote, matchesSearch, commentRange, commentTarget, fullPatch, prFromUrl, rangeFromSelection, diffWatch, latestChecks, parsePatch, pushText, reviewEvents, stackOf, threadStatus, toDetail, toFiles, toList, toPr, toWatched, type AgentThread, type RawDetail, type RawPr, type RawWatchPr, type Thread, type Watched } from "./prs.ts";
+import { STAT_FILTERS, statCounts, canMerge, detailBlockersOf, jiraHref, jiraPrefixes, jiraSite, linkJira, findingsPrompt, fixSubjects, subjectKey, projectFor, linkCandidates, agentTarget, canSubmitReview, checkOf, fixPrompt, repoOfRemote, matchesSearch, commentRange, commentTarget, fullPatch, prFromUrl, rangeFromSelection, diffWatch, latestChecks, parsePatch, pushText, reviewEvents, stackOf, threadStatus, toDetail, toFiles, toList, toPr, toWatched, type AgentThread, type RawDetail, type RawPr, type RawWatchPr, type Thread, type Watched } from "./prs.ts";
 
 const base: RawPr = {
   id: "PR_1",
@@ -360,6 +360,31 @@ test("search matches every word across title, number, repo, author and blockers"
   assert.equal(matchesSearch(pr, "failing fix"), true);
   assert.equal(matchesSearch(pr, "fix #8"), false);
   assert.equal(matchesSearch(pr, "sam"), false);
+});
+
+test("each Open total filters to the PRs it counts", () => {
+  const green = toPr({ ...base, reviewDecision: "APPROVED", mergeable: "MERGEABLE", commits: rollup("SUCCESS") });
+  const failing = toPr({ ...base, commits: rollup("FAILURE") });
+  const commented = toPr({ ...base, reviewThreads: { nodes: [{ isResolved: false }] } });
+  const resolved = toPr({ ...base, reviewThreads: { nodes: [{ isResolved: true }] } });
+  const changes = toPr({ ...base, reviewDecision: "CHANGES_REQUESTED" });
+  assert.equal(STAT_FILTERS["ci-failing"](failing), true);
+  assert.equal(STAT_FILTERS["ci-failing"](green), false);
+  assert.equal(STAT_FILTERS.unresolved(commented), true);
+  assert.equal(STAT_FILTERS.unresolved(resolved), false);
+  assert.equal(STAT_FILTERS["changes-requested"](changes), true);
+  assert.equal(STAT_FILTERS["changes-requested"](green), false);
+  assert.equal(STAT_FILTERS.ready(green), true);
+  assert.equal(STAT_FILTERS.ready(failing), false);
+});
+
+test("a PR counts in every total it matches; an approved green one only in ready", () => {
+  const stuck = toPr({ ...base, reviewDecision: "CHANGES_REQUESTED", commits: rollup("FAILURE") });
+  const green = toPr({ ...base, reviewDecision: "APPROVED", mergeable: "MERGEABLE", commits: rollup("SUCCESS") });
+  assert.deepEqual(statCounts([stuck]), { "ci-failing": 1, unresolved: 0, "changes-requested": 1, ready: 0 });
+  assert.deepEqual(statCounts([green]), { "ci-failing": 0, unresolved: 0, "changes-requested": 0, ready: 1 });
+  assert.deepEqual(statCounts([stuck, green, green]), { "ci-failing": 1, unresolved: 0, "changes-requested": 1, ready: 2 });
+  assert.deepEqual(statCounts([]), { "ci-failing": 0, unresolved: 0, "changes-requested": 0, ready: 0 });
 });
 
 test("only a plain github.com PR link opens in My PRs", () => {

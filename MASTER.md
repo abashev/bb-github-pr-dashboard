@@ -122,6 +122,7 @@ jumps scroll instantly. Loops only for real loading (refresh spinner, skeleton).
 | Nav item | muted text | `bg-muted/60`, foreground | ring-2 ring | current: `bg-muted`, foreground | n/a (never disabled) |
 | PR row | spine 3px | lift 1px, `bg-muted/40`, spine 5px | inset ring-2 | pressed: no lift, `bg-muted/60` | n/a |
 | Segmented | muted label | foreground | ring-2 ring | selected: `bg-background`, foreground | n/a |
+| Stat filter | `border-border`, tone number | `bg-muted/40` | ring-2 ring | pressed: its tone's border and fill (`/10`, warn `/15`) | a total of 0: muted, no hover |
 | Spine | 3px, state colour | 5px (row hover) | follows its row | 5px for 220ms after a jump | n/a |
 | Pill | tone fill + tone text | not interactive | not interactive | not interactive | not interactive |
 | bb Button | bb's own five states | | | | |
@@ -139,6 +140,11 @@ jumps scroll instantly. Loops only for real loading (refresh spinner, skeleton).
 - **List:** search (`/` focuses it), Repos with Select all and Deselect all, a fold per repo
   group (kept per tab) and Collapse all / Expand all. j and k move focus between rows, Enter opens
   one; coming back from a PR restores the scroll position and focuses that row.
+- **Open totals filter:** each of the four totals beside the Open list is a toggle; one at a time,
+  pressing it again lets go, a total of 0 cannot be pressed (and lets go if it drops to 0). It
+  narrows the list to the PRs it counts, together with search and Repos, and shows every repo
+  group open; folds made meanwhile are dropped on the next press, and the saved folds come back
+  when it lets go. It lasts until bb restarts, across visits to a PR and other tabs.
 - **Between PRs:** Previous and Next in the PR header (and `[` `]`) walk the list as last shown,
   with its filters and folds.
 - **Kept as is:** section names (Overview, Checks, Files, Commits, Comments, All PRs), the route
