@@ -1,19 +1,22 @@
 {
-  "name": "bb-github-pr-dashboard",
-  "version": "0.3.6",
+  "name": "bb-github-pr-dashboard-aa",
+  "version": "0.4.0",
   "type": "module",
   "engines": {
     "bb": ">=0.48",
     "bbPluginSdk": ">=0.6.94"
   },
   "bb": {
-    "name": "GitHub PR Dashboard",
+    "name": "GitHub PR Dashboard [AA]",
     "description": "Track your GitHub PRs and review requests in one tab: why each is stuck, changed files, replies, and alerts.",
     "branding": {
       "icon": "GitPullRequest"
     },
     "server": "./server.ts",
     "app": "./app.tsx"
+  },
+  "bbMarketplace": {
+    "category": "code-and-reviews"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.3.0",
@@ -52,15 +55,18 @@
     "typecheck": "tsc"
   },
   "keywords": [
-    "bb-plugin"
+    "bb-plugin",
+    "github",
+    "pull-requests",
+    "code-review"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ahsan7162/bb-github-pr-dashboard.git"
+    "url": "git+https://github.com/abashev/bb-github-pr-dashboard-aa.git"
   },
-  "homepage": "https://github.com/ahsan7162/bb-github-pr-dashboard#readme",
+  "homepage": "https://github.com/abashev/bb-github-pr-dashboard-aa#readme",
   "bugs": {
-    "url": "https://github.com/ahsan7162/bb-github-pr-dashboard/issues"
+    "url": "https://github.com/abashev/bb-github-pr-dashboard-aa/issues"
   }
 }

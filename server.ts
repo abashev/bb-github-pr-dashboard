@@ -202,10 +202,10 @@ const nodeId = z.string().regex(/^[A-Za-z0-9_=-]{1,100}$/, "Expected a GitHub no
 const commentBody = z.string().trim().min(1, "Write something first").max(65_000, "GitHub comments are limited to about 65,000 characters");
 
 export const rpcContract = defineRpcContract({
-  /** Read-only: whether bb's My Jira plugin runs here (Jira keys then open in it), and its Jira site. */
+  /** Read-only: which Jira Board plugin runs here (Jira keys then open in it), if any, and its Jira site. */
   jira_link: {
     input: z.object({}).strict(),
-    output: z.object({ plugin: z.boolean(), siteUrl: z.string().nullable() }),
+    output: z.object({ plugin: z.string().nullable(), siteUrl: z.string().nullable() }),
   },
   /** Read-only, local: the gh accounts this plugin can use, and the one it uses. No GitHub request beyond gh's own check. */
   accounts: {
@@ -657,17 +657,21 @@ export default async function plugin(bb: BbPluginApi) {
       return { url: comment.url, pending: comment.state === "PENDING" };
     },
     jira_link: async () => {
-      try {
-        const status = await bb.sdk.plugins.callRpc({
-          pluginId: "my-jira",
-          method: "auth_status",
-          input: null,
-          outputSchema: z.object({ site: z.object({ url: z.string() }).nullable() }).passthrough(),
-        });
-        return { plugin: true, siteUrl: status.site?.url ?? null };
-      } catch {
-        return { plugin: false, siteUrl: null }; // not installed or not running: links go to the Jira site
+      // Jira Board [AA] first, then the original Jira Board.
+      for (const pluginId of ["my-jira-aa", "my-jira"]) {
+        try {
+          const status = await bb.sdk.plugins.callRpc({
+            pluginId,
+            method: "auth_status",
+            input: null,
+            outputSchema: z.object({ site: z.object({ url: z.string() }).nullable() }).passthrough(),
+          });
+          return { plugin: pluginId, siteUrl: status.site?.url ?? null };
+        } catch {
+          // not installed or not running: try the next one
+        }
       }
+      return { plugin: null, siteUrl: null }; // links go to the Jira site
     },
     accounts: async () => {
       const [accounts, chosen, { token }] = await Promise.all([

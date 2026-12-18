@@ -98,7 +98,7 @@ interface JiraLinker {
   plugin: boolean;
 }
 const JiraContext = createContext<JiraLinker | null>(null);
-let cachedJira: { plugin: boolean; siteUrl: string | null } | null = null;
+let cachedJira: { plugin: string | null; siteUrl: string | null } | null = null;
 
 /** A title with its Jira keys as links. */
 function JiraTitle({ title }: { title: string }) {
@@ -2351,7 +2351,7 @@ export function PrDetailView({
   const jiraLinker = useMemo<JiraLinker | null>(() => {
     if (!detail || !jira) return null;
     const target = { plugin: jira.plugin, siteUrl: jira.siteUrl ?? jiraSite(detail.body) };
-    return { prefixes: jiraPrefixes(detail.title, detail.headRefName, detail.body), href: (k) => jiraHref(k, target), plugin: target.plugin };
+    return { prefixes: jiraPrefixes(detail.title, detail.headRefName, detail.body), href: (k) => jiraHref(k, target), plugin: target.plugin !== null };
   }, [detail, jira]);
 
   return (

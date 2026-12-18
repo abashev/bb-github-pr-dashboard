@@ -535,9 +535,10 @@ test("reviewers: asked-for first, then other reviewers, never the author; labels
 test("jira: prefixes come from bracketed keys, branches and Jira URLs only", () => {
   assert.deepEqual([...jiraPrefixes("[ABC-12] Fix UTF-8 parsing", "feature/ABC-12/parse", "uses SHA-256")], ["ABC"]);
   assert.equal(jiraSite("see https://acme.atlassian.net/browse/ABC-1 now"), "https://acme.atlassian.net");
-  assert.equal(jiraHref("ABC-1", { plugin: true, siteUrl: null }), "/plugins/my-jira/tickets/ABC-1");
-  assert.equal(jiraHref("ABC-1", { plugin: false, siteUrl: "https://acme.atlassian.net/" }), "https://acme.atlassian.net/browse/ABC-1");
-  assert.equal(jiraHref("ABC-1", { plugin: false, siteUrl: null }), null);
+  assert.equal(jiraHref("ABC-1", { plugin: "my-jira-aa", siteUrl: null }), "/plugins/my-jira-aa/tickets/ABC-1");
+  assert.equal(jiraHref("ABC-1", { plugin: "my-jira", siteUrl: null }), "/plugins/my-jira/tickets/ABC-1");
+  assert.equal(jiraHref("ABC-1", { plugin: null, siteUrl: "https://acme.atlassian.net/" }), "https://acme.atlassian.net/browse/ABC-1");
+  assert.equal(jiraHref("ABC-1", { plugin: null, siteUrl: null }), null);
 });
 
 test("jira: keys linked in prose, not in code or existing links; URLs go to My Jira when it runs", () => {

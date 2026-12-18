@@ -1,7 +1,10 @@
 
-# GitHub PR Dashboard for bb
+# GitHub PR Dashboard [AA] for bb
 
 See why each pull request is stuck, and get it unstuck, without leaving [bb](https://getbb.app).
+
+A fork of Muhammad Ahsan's [GitHub PR Dashboard](https://github.com/ahsan7162/bb-github-pr-dashboard)
+(MIT), starting from 0.3.6. See [How this fork differs](#how-this-fork-differs).
 
 
 
@@ -9,11 +12,25 @@ https://github.com/user-attachments/assets/fffbf9cf-a736-4072-aa56-5df9be84210c
 
 
 ```
-bb plugin install git:https://github.com/ahsan7162/bb-github-pr-dashboard.git@^0.3.0
+bb plugin install git:https://github.com/abashev/bb-github-pr-dashboard-aa.git@^0.4.0
 ```
 
-Or install **GitHub PR Dashboard** from bb's plugin store. It uses your GitHub CLI
+Or install **GitHub PR Dashboard [AA]** from bb's plugin store. It uses your GitHub CLI
 login (`gh auth login`) or a token; see [Requirements](#requirements).
+
+## How this fork differs
+
+- **Open totals filter the list.** On the Open tab, click CI failing, Unresolved
+  comments, Changes requested or Ready to merge to see only the pull requests it
+  counts, together with search and Repos; click it again to see them all. One at a
+  time; a total of 0 cannot be pressed. While one is pressed every repository is
+  unfolded, and your saved folds come back when it lets go.
+- **Jira Board [AA] first.** Jira keys open in [Jira Board [AA]](https://github.com/abashev/bb-plugin-my-jira-aa)
+  when it runs, else in the original Jira Board, else on your Jira site.
+- **Its own id.** Plugin id `bb-github-pr-dashboard-aa`, so it does not share
+  settings, the chosen gh account, the token or alerts with the original. Running
+  both gives two **My PRs** pages and every alert twice; disable the original with
+  `bb plugin disable bb-github-pr-dashboard`.
 
 ## What you get
 
@@ -146,8 +163,8 @@ New threads start in the pull request's project: the one whose git remote is the
 ### Jira
 
 Jira issue keys in the title and Markdown (only for projects the pull request names in its title, branch or a Jira
-link, so `UTF-8` never becomes one) and Jira issue links open in bb's **My Jira** plugin when it is installed and
-running, or on your Jira site otherwise.
+link, so `UTF-8` never becomes one) and Jira issue links open in **Jira Board [AA]** or, failing that, the original
+**Jira Board** when one is installed and running, or on your Jira site otherwise.
 
 ### Reviewing
 
@@ -189,14 +206,14 @@ are skipped. The bell on My PRs opens the settings, where **Send test notificati
 checks delivery:
 
 ```
-bb plugin config bb-github-pr-dashboard set notifyCi false
-bb plugin config bb-github-pr-dashboard set notifyComments false
-bb plugin config bb-github-pr-dashboard set showToasts false    # no bb toasts
-bb plugin config bb-github-pr-dashboard set showDesktop false   # no desktop notifications
-bb plugin config bb-github-pr-dashboard set showBadge false     # no count on My PRs
-bb plugin config bb-github-pr-dashboard set ignoreAuthors "some-review-bot, ci-helper"
-bb plugin config bb-github-pr-dashboard set checkEveryMinutes 10
-bb plugin rpc call bb-github-pr-dashboard alerts_test   # send a test alert and notification
+bb plugin config bb-github-pr-dashboard-aa set notifyCi false
+bb plugin config bb-github-pr-dashboard-aa set notifyComments false
+bb plugin config bb-github-pr-dashboard-aa set showToasts false    # no bb toasts
+bb plugin config bb-github-pr-dashboard-aa set showDesktop false   # no desktop notifications
+bb plugin config bb-github-pr-dashboard-aa set showBadge false     # no count on My PRs
+bb plugin config bb-github-pr-dashboard-aa set ignoreAuthors "some-review-bot, ci-helper"
+bb plugin config bb-github-pr-dashboard-aa set checkEveryMinutes 10
+bb plugin rpc call bb-github-pr-dashboard-aa alerts_test   # send a test alert and notification
 ```
 
 The first check for an account only records a baseline. Hiding a repository in the
@@ -212,7 +229,7 @@ list does not mute its alerts.
 - Or a personal access token:
 
   ```
-  bb plugin config bb-github-pr-dashboard set token <token>
+  bb plugin config bb-github-pr-dashboard-aa set token <token>
   ```
 
   A classic token needs `repo`. A fine-grained one needs Pull requests read and
@@ -244,9 +261,9 @@ npm test
 bb plugin install .
 bb plugin dev          # rebuild and reload on save
 echo '{"tab":"open"}' > tab.json   # open, review, assigned, merged or closed
-bb plugin rpc call bb-github-pr-dashboard prs_list --input-file tab.json
+bb plugin rpc call bb-github-pr-dashboard-aa prs_list --input-file tab.json
 echo '{"repo":"owner/name","number":1}' > in.json
-bb plugin rpc call bb-github-pr-dashboard pr_detail --input-file in.json
+bb plugin rpc call bb-github-pr-dashboard-aa pr_detail --input-file in.json
 ```
 
 - `server.ts`: `accounts` and `account_select` (which gh login to use), the `prs_list`, `prs_history`, `pr_detail` and `pr_files` RPCs; the
@@ -254,7 +271,7 @@ bb plugin rpc call bb-github-pr-dashboard pr_detail --input-file in.json
   `pr_discard_review`, `pr_delete_comment`, `pr_edit` (title and description) and `pr_set_state` (close,
   reopen, ready, draft), each sent only on an explicit click;
   `pr_agent_target`, which finds the bb thread on a pull request's branch, its project and the threads to link;
-  `jira_link`, which asks My Jira whether it runs; the `watch` background service, which sends desktop notifications through
+  `jira_link`, which asks Jira Board [AA], then Jira Board, whether it runs; the `watch` background service, which sends desktop notifications through
   push-notifications' `notifications.send`; and the `alerts_*` RPCs. Gets a token
   from the `token` setting, else from `gh auth token`.
 - `queries.ts`: the GraphQL text (server only). `prs.ts`: the pure mapping to rows,
@@ -271,8 +288,8 @@ bb plugin rpc call bb-github-pr-dashboard pr_detail --input-file in.json
 
 Bump `version` in `package.json`, run `npm test` and `bb plugin build`, commit, then
 tag `vX.Y.Z` and push the tag. Never move a published tag; bb refuses a tag that
-points at a different commit. A new 0.x minor (0.3 to 0.4) also needs the install
-range above and the store entry's range raised, since `^0.3.0` does not reach 0.4.
+points at a different commit. A new 0.x minor (0.4 to 0.5) also needs the install
+range above raised, since `^0.4.0` does not reach 0.5.
 
 Keep media out of git: bb runs a full `git clone` of this repository on every
 install, so every branch and tag ships. Add README media by dragging it into the

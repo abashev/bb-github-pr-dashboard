@@ -1177,9 +1177,9 @@ export function jiraSite(...texts: string[]): string | null {
   return null;
 }
 
-/** Where a Jira issue key opens: My Jira's ticket page when it runs, else the issue on its site; null when neither is known. */
-export function jiraHref(key: string, target: { plugin: boolean; siteUrl: string | null }): string | null {
-  if (target.plugin) return `/plugins/my-jira/tickets/${key}`;
+/** Where a Jira issue key opens: the ticket page of the Jira Board plugin that runs, else the issue on its site; null when neither is known. */
+export function jiraHref(key: string, target: { plugin: string | null; siteUrl: string | null }): string | null {
+  if (target.plugin) return `/plugins/${target.plugin}/tickets/${key}`;
   return target.siteUrl ? `${target.siteUrl.replace(/\/+$/, "")}/browse/${key}` : null;
 }
 
