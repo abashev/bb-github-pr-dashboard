@@ -8,6 +8,8 @@ GitHub PR Dashboard [AA] is a fork of Muhammad Ahsan's [GitHub PR Dashboard](htt
 - Jira keys open in Jira Board [AA] when it runs, else in the original Jira Board.
 - Its own id, `bb-github-pr-dashboard-aa`, so settings are not shared. Disable the original, or you get two My PRs pages and every alert twice.
 
+![Unresolved comments total pressed: the list shows only the PR with unresolved comments](https://raw.githubusercontent.com/abashev/bb-github-pr-dashboard-aa/main/docs/totals-filter.png)
+
 ## The list
 
 - **Open**, **Review requested** (you or a team you are on), **Reviewed**, **Assigned**, **Merged** and **Closed** tabs with counts, grouped by repository, newest first.
@@ -16,6 +18,8 @@ GitHub PR Dashboard [AA] is a fork of Muhammad Ahsan's [GitHub PR Dashboard](htt
 - Search by title, #number, repo or author. Hide repos per tab, fold a repo, or Collapse all; all remembered. On Merged and Closed, search reaches your whole history (up to 1,000).
 - Keys: j and k move, Enter opens, / searches.
 - A github.com PR link clicked anywhere in bb opens here.
+
+![My PRs Open tab: PRs grouped by repository, with totals for CI failing, unresolved comments, changes requested and ready to merge](https://raw.githubusercontent.com/abashev/bb-github-pr-dashboard-aa/main/docs/open-list.png)
 
 ## A pull request
 

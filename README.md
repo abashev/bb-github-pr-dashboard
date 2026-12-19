@@ -32,6 +32,8 @@ login (`gh auth login`) or a token; see [Requirements](#requirements).
   both gives two **My PRs** pages and every alert twice; disable the original with
   `bb plugin disable bb-github-pr-dashboard`.
 
+![Unresolved comments total pressed: the list shows only the PR with unresolved comments](docs/totals-filter.png)
+
 ## What you get
 
 - **Every pull request you are part of, in one tab.** A **My PRs** page in the bb
